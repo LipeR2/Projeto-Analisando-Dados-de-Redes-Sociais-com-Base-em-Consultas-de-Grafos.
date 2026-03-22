@@ -3,7 +3,7 @@
 
 
 ## 🤖 Descrição:
->***O repositório é um Lab. (laboratório) com intenção de aplicar conceitos de algoritmos de dados em grafos, como exemplo de Graph Data Science, PageRank e Node Similarity,  no desenvolvimento de uma recomendação de músicas para analisar com os dados em forma de grafos, ou seja dados que tomam como base a Teoria dos Grafos, como exemplo de escopo, os nós (vértices) e as arestas (conexões). Transformando dados brutos (qualitativa/quantitativo) em informações,, similaridades e caminhos (paths), para análise e tomada de decisões orientada a dados com a intenção de gerar insights e responder as Key Business Questions (perguntas-chave de negócio) para uma gestão estratégica do empreendimento (startup) para um boa performance de B.I. (Business Intelligence, ou seja, Inteligência de Negócios). Em síntese, um data-driven B.I.***
+>***O repositório é um Lab. (laboratório) com intenção de aplicar conceitos de algoritmos de dados em grafos, como exemplo de Graph Data Science, PageRank e Node Similarity,  no desenvolvimento de uma recomendação de músicas para analisar com os dados em forma de grafos, ou seja dados que tomam como base a Teoria dos Grafos, como exemplo de escopo, os nós (vértices) e as arestas (conexões). Transformando dados brutos (qualitativa/quantitativo) em informações, similaridades e caminhos (paths), para análise e tomada de decisões orientada a dados com a intenção de gerar insights e responder as Key Business Questions (perguntas-chave de negócio) para uma gestão estratégica do empreendimento (startup) para um boa performance de B.I. (Business Intelligence, ou seja, Inteligência de Negócios). Em síntese, um data-driven B.I..***
 
 ## 🗃️ Tópicos de Construção:
 - *Teoria dos Grafos;*
