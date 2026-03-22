@@ -1,0 +1,179 @@
+// 1. CONSTRAINTS (Garantir integridade)
+CREATE CONSTRAINT user_username_unique IF NOT EXISTS FOR (u:User) REQUIRE u.username IS UNIQUE;
+CREATE CONSTRAINT post_id_unique IF NOT EXISTS FOR (p:Post) REQUIRE p.postId IS UNIQUE;
+CREATE CONSTRAINT topic_name_unique IF NOT EXISTS FOR (t:Topic) REQUIRE t.name IS UNIQUE;
+
+// 2. CRIAÇÃO DE TÓPICOS E USUÁRIOS EM LOTE
+UNWIND ["Tech", "Programming", "Neo4j", "Finance", "Investing", "Cooking", "Baking"] AS topicName
+MERGE (:Topic {name: topicName});
+
+UNWIND [
+  {username: "gui_dev", name: "Gui"},
+  {username: "ana_data", name: "Ana"},
+  {username: "bruno_backend", name: "Bruno"},
+  {username: "carla_invest", name: "Carla"},
+  {username: "davi_stocks", name: "Davi"},
+  {username: "felipe_chef", name: "Felipe"},
+  {username: "gabi_bakes", name: "Gabi"}
+] AS user
+MERGE (u:User {username: user.username})
+SET u.name = user.name;
+
+// 3. CRIAÇÃO DE POSTS E RELACIONAMENTOS (AUTOR E TÓPICO)
+UNWIND [
+  {id: "post_001", user: "gui_dev", topics: ["Neo4j", "Tech"], text: "Acabei de terminar o desafio de Neo4j! Grafos são demais."},
+  {id: "post_002", user: "bruno_backend", topics: ["Programming"], text: "Como otimizar queries em Java? #Programming"},
+  {id: "post_003", user: "carla_invest", topics: ["Finance"], text: "O mercado de ações está volátil hoje."},
+  {id: "post_004", user: "davi_stocks", topics: ["Investing"], text: "Dicas para seu primeiro investimento em FIIs."},
+  {id: "post_005", user: "gabi_bakes", topics: ["Baking"], text: "Receita de pão de fermentação natural 🍞"},
+  {id: "post_006", user: "ana_data", topics: ["Tech", "Programming"], text: "A importância de um bom back-end para Data Science."},
+  {id: "post_007", user: "davi_stocks", topics: ["Investing", "Tech"], text: "Investir em tech vale a pena? Minha análise."}
+] AS row
+MERGE (p:Post {postId: row.id})
+SET p.text = row.text
+WITH p, row
+MATCH (u:User {username: row.user})
+MERGE (u)-[:POSTED]->(p)
+WITH p, row
+MATCH (t:Topic) WHERE t.name IN row.topics
+MERGE (p)-[:HAS_TOPIC]->(t);
+
+// 4. RELACIONAMENTOS DE INTERESSE E SEGUIDORES
+UNWIND [
+  {u: "gui_dev", topics: ["Neo4j", "Programming"]},
+  {u: "ana_data", topics: ["Tech", "Baking"]},
+  {u: "bruno_backend", topics: ["Programming"]},
+  {u: "carla_invest", topics: ["Investing"]},
+  {u: "davi_stocks", topics: ["Finance", "Investing"]},
+  {u: "felipe_chef", topics: ["Cooking"]},
+  {u: "gabi_bakes", topics: ["Baking", "Cooking"]}
+] AS row
+MATCH (u:User {username: row.u})
+MATCH (t:Topic) WHERE t.name IN row.topics
+MERGE (u)-[:INTERESTED_IN]->(t);
+
+UNWIND [
+  ["gui_dev", "ana_data"], ["gui_dev", "bruno_backend"], 
+  ["ana_data", "gui_dev"], ["carla_invest", "davi_stocks"],
+  ["davi_stocks", "carla_invest"], ["felipe_chef", "gabi_bakes"],
+  ["gui_dev", "davi_stocks"]
+] AS pair
+MATCH (u1:User {username: pair[0]}), (u2:User {username: pair[1]})
+MERGE (u1)-[:FOLLOWS]->(u2);
+
+// --- Posts ---
+UNWIND [
+  {id: "post_001", txt: "Acabei de terminar o desafio de Neo4j! Grafos são demais."},
+  {id: "post_002", txt: "Como otimizar queries em Java? #Programming"},
+  {id: "post_003", txt: "O mercado de ações está volátil hoje."},
+  {id: "post_004", txt: "Dicas para seu primeiro investimento em FIIs."},
+  {id: "post_005", txt: "Receita de pão de fermentação natural 🍞"},
+  {id: "post_006", txt: "A importância de um bom back-end para Data Science."},
+  {id: "post_007", txt: "Investir em tech vale a pena? Minha análise."}
+] AS row
+MERGE (p:Post {postId: row.id})
+SET p.text = row.txt;
+
+// --- Interesses dos Usuários ---
+UNWIND [
+  {user: "gui_dev", topics: ["Neo4j", "Programming"]},
+  {user: "ana_data", topics: ["Tech", "Baking"]},
+  {user: "bruno_backend", topics: ["Programming"]},
+  {user: "carla_invest", topics: ["Investing"]},
+  {user: "davi_stocks", topics: ["Finance", "Investing"]},
+  {user: "felipe_chef", topics: ["Cooking"]},
+  {user: "gabi_bakes", topics: ["Baking", "Cooking"]}
+] AS row
+MATCH (u:User {username: row.user})
+MATCH (t:Topic) WHERE t.name IN row.topics
+MERGE (u)-[:INTERESTED_IN]->(t);
+
+// --- FOLLOWS ---
+UNWIND [
+  {from: "gui_dev", to: "ana_data"},
+  {from: "gui_dev", to: "bruno_backend"},
+  {from: "ana_data", to: "gui_dev"},
+  {from: "carla_invest", to: "davi_stocks"},
+  {from: "davi_stocks", to: "carla_invest"},
+  {from: "felipe_chef", to: "gabi_bakes"},
+  {from: "gui_dev", to: "davi_stocks"}
+] AS pair
+MATCH (u1:User {username: pair.from})
+MATCH (u2:User {username: pair.to})
+MERGE (u1)-[:FOLLOWS]->(u2);
+
+// --- Publicações e seus Tópicos ---
+UNWIND [
+  {u: "gui_dev",       p: "post_001", t: ["Neo4j", "Tech"]},
+  {u: "bruno_backend", p: "post_002", t: ["Programming"]},
+  {u: "carla_invest",  p: "post_003", t: ["Finance"]},
+  {u: "davi_stocks",   p: "post_004", t: ["Investing"]},
+  {u: "gabi_bakes",    p: "post_005", t: ["Baking"]},
+  {u: "ana_data",      p: "post_006", t: ["Tech", "Programming"]},
+  {u: "davi_stocks",   p: "post_007", t: ["Investing", "Tech"]}
+] AS row
+MATCH (u:User {username: row.u})
+MATCH (p:Post {postId: row.p})
+MERGE (u)-[:POSTED]->(p)
+WITH p, row.t AS topics
+MATCH (t:Topic) WHERE t.name IN topics
+MERGE (p)-[:HAS_TOPIC]->(t);
+
+// --- Interações (LIKES e REPOSTED) ---
+// Agrupado por tipo para simplificar o MERGE
+UNWIND [
+  {u: "ana_data",      p: "post_001"},
+  {u: "bruno_backend", p: "post_001"},
+  {u: "felipe_chef",   p: "post_005"},
+  {u: "ana_data",      p: "post_005"},
+  {u: "gui_dev",       p: "post_007"}
+] AS like
+MATCH (u:User {username: like.u}), (p:Post {postId: like.p})
+MERGE (u)-[:LIKES]->(p);
+
+UNWIND [
+  {u: "gui_dev", p: "post_006"}
+] AS repost
+MATCH (u:User {username: repost.u}), (p:Post {postId: repost.p})
+MERGE (u)-[:REPOSTED]->(p);
+
+// 1. Conteúdo mais popular (Engajamento)
+// Usar COUNT { } (Neo4j 5.x+) é muito mais rápido que OPTIONAL MATCH + WITH
+MATCH (p:Post)
+RETURN p.text AS Post, 
+       COUNT { (u:User)-[:LIKES]->(p) } AS likes, 
+       COUNT { (u:User)-[:REPOSTED]->(p) } AS reposts,
+       (COUNT { (u:User)-[:LIKES]->(p) } + (COUNT { (u:User)-[:REPOSTED]->(p) } * 2)) AS ScoreDeEngajamento
+ORDER BY ScoreDeEngajamento DESC
+LIMIT 5;
+
+// 2. Recomendação de Amigos (FOAF - Friend of a Friend)
+MATCH (u1:User {username: "gui_dev"})-[:FOLLOWS]->(friend)
+MATCH (friend)-[:FOLLOWS]->(fof:User) 
+WHERE u1 <> fof 
+  AND NOT (u1)-[:FOLLOWS]->(fof)
+RETURN fof.username AS Recomendacao, 
+       collect(DISTINCT friend.name) AS AmigosEmComum,
+       count(DISTINCT friend) AS ForcaDaConexao
+ORDER BY ForcaDaConexao DESC;
+
+// 3. Recomendação por Interesses (Similiaridade de Tópicos)
+MATCH (u1:User {username: "ana_data"})-[:INTERESTED_IN]->(topic:Topic)
+MATCH (other:User)-[:INTERESTED_IN]->(topic)
+WHERE u1 <> other 
+  AND NOT (u1)-[:FOLLOWS]->(other)
+RETURN other.name AS Recomendacao, 
+       collect(topic.name) AS InteressesEmComum,
+       count(topic) AS TotalInteresses
+ORDER BY TotalInteresses DESC;
+
+// 4. Caminho de Descoberta (Shortest Path)
+// Especificar direções ajuda o Neo4j a encontrar o caminho mais rápido
+MATCH (u:User {username: "ana_data"}), (t:Topic {name: "Baking"})
+MATCH p = shortestPath((u)-[*..6]-(t))
+RETURN p;
+
+// 5. Conexão entre dois usuários específicos
+MATCH (u1:User {username: "gui_dev"}), (u2:User {username: "felipe_chef"})
+MATCH p = shortestPath((u1)-[*..10]-(u2))
+RETURN p;
